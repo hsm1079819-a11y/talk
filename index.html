@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 통역 · ترجمتنا</title>
+<meta name="theme-color" content="#2b2a8c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&family=Noto+Sans+Arabic:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm and private: a line between two people, nothing else
+   IDEA: a walkie-talkie between Korea and Morocco: one big button, letters arriving
+   PICTURE: the talk button itself, large, with a coral ring while it listens
+   COLOUR and TYPE: Majorelle blue field, white paper, coral accent; Noto Sans KR + Noto Sans Arabic
+   LAYOUT: blue header strip, conversation in the middle, fixed dock with the button at the bottom */
+:root{color-scheme:light dark;--blue:#2b2a8c;--blue2:#4a47d6;--coral:#ff5f45;--bg:light-dark(#f6f5fb,#101026);--card:light-dark(#fff,#1b1b3a);--ink:light-dark(#16163a,#eceaff);--mute:light-dark(#5d5c80,#a9a7d0);--line:light-dark(#e2e0f0,#2c2b55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{display:flex;flex-direction:column;height:100dvh}header{flex:none}.setup{overflow-y:auto;width:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans KR","Noto Sans Arabic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[dir=rtl] body,.ar{font-family:"Noto Sans Arabic","Noto Sans KR",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;background:var(--card);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.pri{background:var(--blue2);color:#fff;border-color:transparent;font-weight:600}
+.hide{display:none!important}
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px}
+header h1{font-size:20px;margin:0;font-weight:800;flex:1}
+header button{background:transparent;color:#fff;border-color:#ffffff55;min-height:44px;padding:6px 14px;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:#9a98c9;flex:none}
+.dot.on{background:#5be3a0;box-shadow:0 0 0 4px #5be3a033}
+#status{font-size:14px;opacity:.9}
+/* setup */
+.setup{max-width:560px;margin:0 auto;padding:28px max(5vw,18px) 40px;display:grid;gap:18px}
+.setup h2{font-size:28px;line-height:1.15;margin:8px 0 0;text-wrap:balance}
+.setup p{margin:0;color:var(--mute)}
+.big{min-height:72px;font-size:21px;font-weight:700;border-radius:18px}
+.linkbox{background:var(--card);border:1px dashed var(--blue2);border-radius:14px;padding:14px;font-size:15px;word-break:break-all;direction:ltr;text-align:left}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+/* call */
+#call{display:flex;flex-direction:column;flex:1;min-height:0}
+#log{flex:1;overflow-y:auto;padding:16px max(4vw,14px) 8px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:26em}
+.b{max-width:88%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;align-self:flex-start}
+.b.me{align-self:flex-end;background:light-dark(#e9e8ff,#26245e);border-color:transparent}
+.b .main{font-size:20px;line-height:1.45;font-weight:600}
+.b .sub{font-size:14px;color:var(--mute);margin-top:4px}
+.b .meta{font-size:13px;color:var(--mute);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.b .meta button{min-height:36px;padding:4px 10px;font-size:13px;border-radius:10px}
+.b .ok{color:light-dark(#127a4c,#5be3a0)}.b .bad{color:var(--coral)}
+#live{min-height:0;padding:0 max(4vw,14px);color:var(--mute);font-size:17px}
+#live:not(:empty){padding-block:6px}
+.dock{border-top:1px solid var(--line);background:var(--card);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.typing{display:flex;gap:8px}.typing input{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-size:16px}
+#talk{min-height:84px;border-radius:42px;font-size:22px;font-weight:800;background:var(--blue2);color:#fff;border:0;display:flex;align-items:center;justify-content:center;gap:12px;transition:background .2s}
+#talk svg{width:30px;height:30px}
+#talk.rec{background:var(--coral);animation:ring 1.4s ease-out infinite}
+#talk.busy{background:#8886b8}
+@keyframes ring{0%{box-shadow:0 0 0 0 #ff5f4577}100%{box-shadow:0 0 0 18px #ff5f4500}}
+@media (prefers-reduced-motion:reduce){#talk.rec{animation:none}}
+/* settings */
+#set{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#set .sheet{background:var(--bg);width:100%;max-width:620px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(5vw,18px) 28px;display:grid;gap:14px}
+#set h3{margin:0;font-size:22px}
+#set label{display:grid;gap:6px;font-size:15px;color:var(--mute)}
+#set select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:12px;color:var(--ink)!important;font-size:16px!important;min-height:44px}
+.chk input{width:24px;height:24px}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:#16163a;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;z-index:9;text-align:center}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1 id="h1">우리 통역</h1><span id="status"></span><button id="setBtn" class="hide">설정</button></header>
+
+<section class="setup" id="s1">
+  <h2>누가 쓰나요? · من يستعمل الهاتف؟</h2>
+  <p>내가 말할 언어를 고르세요 · اختاري لغتك</p>
+  <button class="big pri" id="pickKo">한국어로 말해요</button>
+  <button class="big pri ar" id="pickAr" dir="rtl">أتكلم العربية</button>
+</section>
+
+<section class="setup hide" id="s2">
+  <h2 id="s2h"></h2>
+  <p id="s2p"></p>
+  <div id="linkWrap" class="hide"><div class="linkbox" id="link"></div></div>
+  <div class="row" id="shareRow"><button id="shareBtn" class="pri"></button><button id="copyBtn"></button></div>
+  <button class="big pri" id="startBtn"></button>
+  <button id="newRoomBtn"></button>
+  <button id="backBtn"></button>
+</section>
+
+<section id="call" class="hide">
+  <div id="log"><div class="empty" id="empty"></div></div>
+  <div id="live" aria-live="polite"></div>
+  <div class="dock">
+    <form class="typing" id="typeForm"><input id="typeIn" autocomplete="off" enterkeyhint="send"><button class="pri" id="typeBtn"></button></form>
+    <button id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="talkTx"></span></button>
+  </div>
+</section>
+
+<div id="set" class="hide"><div class="sheet">
+  <h3 id="setH"></h3>
+  <label><span id="lArLang"></span><select id="arLang"><option value="ar-SA">العربية الفصحى (ar-SA)</option><option value="ar-MA">الدارجة المغربية (ar-MA)</option><option value="ar-EG">مصر (ar-EG)</option></select></label>
+  <label><span id="lRate"></span><select id="rate"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.15">1.15×</option></select></label>
+  <label class="chk"><input type="checkbox" id="autoSpeak"><span id="lAuto"></span></label>
+  <label class="chk"><input type="checkbox" id="autoSend"><span id="lSend"></span></label>
+  <label class="chk"><input type="checkbox" id="backTr"><span id="lBack"></span></label>
+  <div class="row"><button id="tKo">▶ 한국어</button><button id="tAr" class="ar">▶ العربية</button></div>
+  <div class="note" id="voiceInfo"></div>
+  <div class="note" id="engInfo"></div>
+  <div class="row"><button id="reShare"></button><button id="leave"></button></div>
+  <button class="pri" id="setClose"></button>
+</div></div>
+<div id="toast" class="hide" role="status"></div>
+
+<script src="mqtt.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const T={
+ko:{h1:'우리 통역',set:'설정',newH:'통화방을 만들어요',newP:'아래 링크를 여자친구에게 카카오톡·왓츠앱으로 보내 주세요. 같은 링크로 들어오면 둘이 연결돼요.',joinH:'통화방 준비 완료',joinP:'아래 시작을 누르면 마이크 권한을 물어봐요. "허용"을 눌러 주세요.',share:'링크 보내기',copy:'링크 복사',copied:'링크를 복사했어요',start:'통역 시작',newRoom:'새 방 만들기',back:'언어 다시 고르기',talk:'눌러서 말하기',listening:'듣는 중… 다 말하면 다시 누르세요',translating:'번역 중…',online:'상대 연결됨',waiting:'상대 기다리는 중',offline:'인터넷 연결 중…',type:'글자로 입력해도 돼요',send:'보내기',empty:'아래 파란 버튼을 누르고 한국어로 말해 보세요. 번역된 아랍어가 상대 폰에서 소리로 나와요.',heard:'✓ 상대에게 전달됨',notHeard:'전달 확인 안 됨',resend:'다시 보내기',failTr:'번역 실패',retry:'다시 시도',back2:'되돌려 번역',play:'다시 듣기',noSR:'이 브라우저는 음성 인식이 안 돼요. 삼성 인터넷이 아닌 "Chrome"으로 열어 주세요. 글자 입력은 됩니다.',micDenied:'마이크가 막혀 있어요. 주소창 왼쪽 아이콘 → 권한 → 마이크 허용 후 다시 눌러 주세요.',noSpeech:'말소리가 안 들렸어요. 다시 눌러 주세요.',netErr:'음성 인식 서버에 연결이 안 돼요. 인터넷을 확인해 주세요.',setH:'설정',lAr:'상대(아랍어) 쪽 음성 인식 방언',lRate:'읽어 주는 속도',lAuto:'받은 말 자동으로 소리 내 읽기',lSend:'말 끝나면 바로 보내기 (끄면 확인 후 보내기)',lBack:'내 말이 어떻게 번역됐는지 한국어로 되돌려 보여주기',reShare:'방 링크 다시 보내기',leave:'이 방에서 나가기',close:'닫기',vOk:'있음',vNo:'없음 — 아래 설명대로 설치 필요',vKo:'한국어 음성',vAr:'아랍어 음성',vHelp:'소리가 안 나면: 휴대폰 설정 → 일반 → 글자 읽어주기(TTS) → 기본 엔진을 "Google 음성 인식 및 합성"으로 바꾸고 해당 언어 음성 데이터를 내려받으세요.',eng:'최근 번역기',none:'아직 없음',wake:'통역 중에는 화면을 켜 두세요. 화면이 꺼지면 메시지를 못 받아요.',dup:'같은 방에 내 언어 사용자가 또 들어와 있어요. 두 폰이 서로 다른 언어를 골랐는지 확인해 주세요.',partner:'상대'},
+ar:{h1:'ترجمتنا',set:'الإعدادات',newH:'إنشاء غرفة مكالمة',newP:'أرسلي هذا الرابط إلى حبيبك. عندما يفتح نفس الرابط ستتصلان.',joinH:'الغرفة جاهزة',joinP:'اضغطي «ابدئي» وسيطلب الهاتف إذن الميكروفون. اضغطي «سماح».',share:'إرسال الرابط',copy:'نسخ الرابط',copied:'تم نسخ الرابط',start:'ابدئي الترجمة',newRoom:'غرفة جديدة',back:'اختيار اللغة من جديد',talk:'اضغطي وتكلمي',listening:'أستمع… اضغطي مرة أخرى عند الانتهاء',translating:'جارٍ الترجمة…',online:'الطرف الآخر متصل',waiting:'في انتظار الطرف الآخر',offline:'جارٍ الاتصال بالإنترنت…',type:'يمكنك الكتابة أيضاً',send:'إرسال',empty:'اضغطي الزر الأزرق وتكلمي بالعربية. ستُقرأ الترجمة الكورية بصوت على هاتفه.',heard:'✓ وصلت',notHeard:'لم يتأكد الوصول',resend:'إعادة الإرسال',failTr:'فشلت الترجمة',retry:'حاولي مرة أخرى',back2:'الترجمة العكسية',play:'استماع مرة أخرى',noSR:'هذا المتصفح لا يدعم التعرف على الصوت. افتحي الرابط في Chrome. الكتابة تعمل.',micDenied:'الميكروفون محظور. اضغطي على الأيقونة بجانب العنوان ← الأذونات ← الميكروفون ← سماح.',noSpeech:'لم أسمع صوتاً. اضغطي مرة أخرى.',netErr:'لا يوجد اتصال بخادم التعرف على الصوت. تحققي من الإنترنت.',setH:'الإعدادات',lAr:'لهجة التعرف على الصوت العربي',lRate:'سرعة القراءة',lAuto:'قراءة الرسائل الواردة بصوت تلقائياً',lSend:'الإرسال فور الانتهاء من الكلام',lBack:'عرض ترجمة عكسية لكلامي بالعربية',reShare:'إرسال رابط الغرفة مرة أخرى',leave:'مغادرة هذه الغرفة',close:'إغلاق',vOk:'موجود',vNo:'غير موجود — يلزم التثبيت',vKo:'صوت كوري',vAr:'صوت عربي',vHelp:'إذا لم يخرج صوت: الإعدادات ← الإدارة العامة ← تحويل النص إلى كلام ← اختاري محرك Google وحمّلي بيانات اللغة.',eng:'آخر مترجم',none:'لا شيء بعد',wake:'أبقي الشاشة مضاءة أثناء المكالمة، وإلا لن تصل الرسائل.',dup:'يوجد مستخدم آخر بنفس لغتك في الغرفة. تأكدا أن كل هاتف اختار لغة مختلفة.',partner:'الطرف الآخر'}};
+const S={me:null,room:null,arLang:'ar-SA',rate:1,autoSpeak:true,autoSend:true,backTr:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem('kotalk')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('kotalk',JSON.stringify(S))}catch(e){}};
+const hr=location.hash.slice(1).replace(/[^A-Za-z0-9]/g,'');
+if(hr.length>=8&&hr!==S.room){S.room=hr;save()}
+let L=T.ko,started=false,lastEng='';
+const rnd=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(n));return [...b].map(x=>a[x%a.length]).join('')};
+const SID=rnd(10);
+const other=()=>S.me==='ko'?'ar':'ko';
+const roomUrl=()=>location.origin+location.pathname+'#'+S.room;
+function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),ms)}
+function show(id){for(const s of ['#s1','#s2','#call'])$(s).classList.toggle('hide',s!==id)}
+function applyLang(){
+  L=T[S.me||'ko'];
+  document.documentElement.lang=S.me||'ko';document.documentElement.dir=S.me==='ar'?'rtl':'ltr';
+  const set=(id,k)=>{$(id).textContent=L[k]};
+  set('#h1','h1');set('#setBtn','set');set('#shareBtn','share');set('#copyBtn','copy');set('#startBtn','start');set('#newRoomBtn','newRoom');set('#backBtn','back');set('#talkTx','talk');set('#typeBtn','send');set('#empty','empty');set('#setH','setH');set('#lArLang','lAr');set('#lRate','lRate');set('#lAuto','lAuto');set('#lSend','lSend');set('#lBack','lBack');set('#reShare','reShare');set('#leave','leave');set('#setClose','close');
+  $('#typeIn').placeholder=L.type;
+}
+function step2(){
+  applyLang();
+  const fresh=!S.room;
+  if(fresh){S.room=rnd(12);save()}
+  history.replaceState(null,'','#'+S.room);
+  $('#s2h').textContent=fresh?L.newH:L.joinH;
+  $('#s2p').textContent=fresh?L.newP:L.joinP;
+  $('#link').textContent=roomUrl();$('#linkWrap').classList.remove('hide');
+  show('#s2');
+}
+$('#pickKo').onclick=()=>{S.me='ko';save();step2()};
+$('#pickAr').onclick=()=>{S.me='ar';save();step2()};
+$('#backBtn').onclick=()=>{S.me=null;save();show('#s1')};
+$('#newRoomBtn').onclick=()=>{S.room=null;save();step2()};
+async function shareLink(){
+  const url=roomUrl();
+  if(navigator.share){try{await navigator.share({title:L.h1,text:S.me==='ko'?'ترجمتنا — افتحي هذا الرابط في Chrome':'우리 통역 — 이 링크를 크롬으로 열어 줘',url});return}catch(e){if(e.name==='AbortError')return}}
+  copyLink();
+}
+async function copyLink(){try{await navigator.clipboard.writeText(roomUrl());toast(L.copied)}catch(e){toast(roomUrl(),8000)}}
+$('#shareBtn').onclick=shareLink;$('#copyBtn').onclick=copyLink;$('#reShare').onclick=shareLink;
+$('#leave').onclick=()=>{S.room=null;save();location.hash='';location.reload()};
+
+/* ---------- speech out ---------- */
+let voices=[];const pending=[];
+const loadVoices=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();voiceInfo()}}
+const vFor=l=>voices.filter(v=>v.lang.toLowerCase().replace('_','-').startsWith(l));
+function pickVoice(l){const vs=vFor(l);return vs.find(v=>/google/i.test(v.name)&&v.localService)||vs.find(v=>/google/i.test(v.name))||vs[0]||null}
+function speak(text,lang){
+  if(!('speechSynthesis' in window)||!text)return;
+  if(listening){pending.push([text,lang]);return}
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ar'?'ar-SA':'ko-KR';
+  const v=pickVoice(lang);if(v)u.voice=v;u.rate=+S.rate||1;
+  speechSynthesis.speak(u);
+}
+function voiceInfo(){$('#voiceInfo').textContent=`${L.vKo}: ${vFor('ko').length?L.vOk:L.vNo} · ${L.vAr}: ${vFor('ar').length?L.vOk:L.vNo}\n${L.vHelp}`;$('#voiceInfo').style.whiteSpace='pre-line'}
+$('#tKo').onclick=()=>speak('안녕, 사랑해. 오늘 하루 어땠어?','ko');
+$('#tAr').onclick=()=>speak('مرحباً حبيبي، كيف كان يومك؟','ar');
+
+/* ---------- translation ---------- */
+function timed(fn,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fn(c.signal).finally(()=>clearTimeout(t))}
+async function gtx(q,sl,tl,signal){
+  const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${encodeURIComponent(q)}`,{signal});
+  if(!r.ok)throw new Error(r.status);const j=await r.json();return j[0].map(x=>x[0]).join('');
+}
+const tc={};
+async function onDevice(q,sl,tl){
+  if(!('Translator' in self))throw new Error('none');
+  const k=sl+tl;
+  if(!tc[k]){const a=await Translator.availability({sourceLanguage:sl,targetLanguage:tl});if(a==='unavailable')throw new Error('na');tc[k]=Translator.create({sourceLanguage:sl,targetLanguage:tl})}
+  return (await tc[k]).translate(q);
+}
+async function mym(q,sl,tl,signal){
+  const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${sl}|${tl}`,{signal});
+  const j=await r.json();if(+j.responseStatus!==200)throw new Error('mm');
+  return new DOMParser().parseFromString(j.responseData.translatedText,'text/html').documentElement.textContent;
+}
+const ENG=[['Google Translate',gtx,7000],['Chrome on-device',onDevice,9000],['MyMemory',mym,8000]];
+async function translate(q,sl,tl){
+  for(const [n,f,ms] of ENG){try{const t=await timed(s=>f(q,sl,tl,s),ms);if(t&&t.trim()){lastEng=n;return t.trim()}}catch(e){}}
+  throw new Error('all failed');
+}
+
+/* ---------- relay: MQTT, end-to-end encrypted ---------- */
+const qb=new URLSearchParams(location.search).get('broker');
+const BROKERS=qb?[qb]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const enc=new TextEncoder(),dec=new TextDecoder();
+let KEY,TOPIC;const clients=[];const seen=new Set();
+async function derive(code){
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('kotalk-topic:'+code)));
+  TOPIC='kotalk1/'+[...h.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+  KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('kotalk-salt-v1'),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,enc.encode(JSON.stringify(o))));const b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);return b}
+async function unseal(p){const u=new Uint8Array(p);return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},KEY,u.slice(12))))}
+function connect(){
+  if(!window.mqtt){toast('relay library failed to load');return}
+  for(const url of BROKERS){
+    const c=mqtt.connect(url,{clientId:'kt_'+rnd(12),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30});
+    c.on('connect',()=>{c.subscribe(TOPIC,{qos:1});hello(true);status()});
+    for(const ev of ['close','offline','reconnect'])c.on(ev,status);
+    c.on('error',()=>{});
+    c.on('message',(t,p)=>onPacket(p));
+    clients.push(c);
+  }
+}
+async function publish(o){const b=await seal(o);let n=0;for(const c of clients)if(c.connected){c.publish(TOPIC,b,{qos:1});n++}return n}
+let peerSeen=0,lastHi=0;
+function hello(force){if(!force&&Date.now()-lastHi<3000)return;lastHi=Date.now();publish({t:'hi',id:rnd(10),sid:SID,lang:S.me})}
+async function onPacket(p){
+  let o;try{o=await unseal(p)}catch(e){return}
+  if(o.sid===SID)return;
+  if(o.t==='hi'){const was=Date.now()-peerSeen<45000;peerSeen=Date.now();if(o.lang===S.me)toast(L.dup,6000);if(!was)hello(false);status();return}
+  if(o.t==='ack'){const b=byId[o.ref];if(b)setState(b,'ok');return}
+  peerSeen=Date.now();status();
+  if(o.t==='msg'){
+    publish({t:'ack',id:rnd(10),sid:SID,ref:o.id});
+    if(seen.has(o.id))return;seen.add(o.id);
+    addIn(o);
+    if(S.autoSpeak)speak(o.tr,S.me);
+  }
+}
+function status(){
+  const net=clients.some(c=>c.connected),on=net&&Date.now()-peerSeen<45000;
+  $('#dot').classList.toggle('on',on);
+  $('#status').textContent=!net?L.offline:on?L.online:L.waiting;
+}
+setInterval(()=>{if(started){hello(true);status()}},15000);
+
+/* ---------- conversation ---------- */
+const byId={};
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function bubble(mine){$('#empty')?.remove();const b=el('div','b'+(mine?' me':''));$('#log').append(b);return b}
+function scroll(){const l=$('#log');l.scrollTop=l.scrollHeight}
+function addIn(o){
+  const b=bubble(false);
+  const main=el('div','main',o.tr);main.dir='auto';
+  const sub=el('div','sub',o.text);sub.dir='auto';
+  const m=el('div','meta');const pb=el('button','',L.play);pb.onclick=()=>speak(o.tr,S.me);m.append(el('span','',time(o.ts)),pb);
+  b.append(main,sub,m);scroll();
+}
+const time=ts=>new Date(ts||Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+function setState(b,st){
+  b.st=st;const s=b.querySelector('.state');s.textContent='';clearTimeout(b.tm);
+  if(st==='ok'){s.append(el('span','ok',L.heard))}
+  else if(st==='sent'){b.tm=setTimeout(()=>{if(b.st==='sent')setState(b,'lost')},10000)}
+  else if(st==='lost'){const rb=el('button','',L.resend);rb.onclick=()=>{publish(b.pkt);setState(b,'sent')};s.append(el('span','bad',L.notHeard),rb)}
+  else if(st==='fail'){const rb=el('button','',L.retry);rb.onclick=()=>{b.remove();sendText(b.pkt.text)};s.append(el('span','bad',L.failTr),rb)}
+}
+async function sendText(text){
+  text=(text||'').trim();if(!text)return;
+  const id=rnd(12),from=S.me,to=other();
+  const b=bubble(true);byId[id]=b;
+  const main=el('div','main',text);main.dir='auto';
+  const sub=el('div','sub',L.translating);sub.dir='auto';
+  const back=el('div','sub');back.dir='auto';
+  const m=el('div','meta');m.append(el('span','',time()),el('span','state'));
+  b.append(main,sub,back,m);b.pkt={text};scroll();
+  let tr;try{tr=await translate(text,from,to)}catch(e){sub.textContent='';setState(b,'fail');return}
+  sub.textContent=tr;$('#engInfo').textContent=`${L.eng}: ${lastEng}`;
+  b.pkt={t:'msg',id,sid:SID,from,text,tr,ts:Date.now()};
+  await publish(b.pkt);setState(b,'sent');scroll();
+  if(S.backTr)translate(tr,to,from).then(r=>{back.textContent='↩ '+r;scroll()}).catch(()=>{});
+}
+$('#typeForm').onsubmit=e=>{e.preventDefault();const v=$('#typeIn').value;$('#typeIn').value='';sendText(v)};
+
+/* ---------- speech in ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+function talkUI(){$('#talk').classList.toggle('rec',listening);$('#talkTx').textContent=listening?L.listening:L.talk}
+function listen(){
+  if(listening){try{rec.stop()}catch(e){}return}
+  if(!SR){toast(L.noSR,7000);return}
+  try{speechSynthesis.cancel()}catch(e){}
+  rec=new SR();rec.lang=S.me==='ko'?'ko-KR':S.arLang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let fin='',interim='',err='';
+  rec.onresult=e=>{fin='';interim='';for(const r of e.results){if(r.isFinal)fin+=r[0].transcript;else interim+=r[0].transcript}$('#live').textContent=fin+interim};
+  rec.onerror=e=>{err=e.error};
+  rec.onend=()=>{
+    listening=false;talkUI();$('#live').textContent='';
+    const t=(fin||interim).trim();
+    if(t){if(S.autoSend)sendText(t);else{$('#typeIn').value=t;$('#typeIn').focus()}}
+    else if(err==='not-allowed'||err==='service-not-allowed')toast(L.micDenied,8000);
+    else if(err==='network')toast(L.netErr,6000);
+    else if(err!=='aborted')toast(L.noSpeech);
+    while(pending.length)speak(...pending.shift());
+  };
+  try{rec.start();listening=true;talkUI()}catch(e){toast(String(e))}
+}
+$('#talk').onclick=listen;
+
+/* ---------- start ---------- */
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(started&&document.visibilityState==='visible'){keepAwake();hello(true);status()}});
+$('#startBtn').onclick=async()=>{
+  if('speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+  keepAwake();
+  show('#call');$('#setBtn').classList.remove('hide');applyLang();talkUI();status();
+  started=true;toast(L.wake,5000);
+  await derive(S.room);connect();
+};
+/* settings */
+const bind=(id,k,cast=v=>v)=>{const e=$(id);if(e.type==='checkbox'){e.checked=!!S[k];e.onchange=()=>{S[k]=e.checked;save()}}else{e.value=String(S[k]);e.onchange=()=>{S[k]=cast(e.value);save()}}};
+bind('#arLang','arLang');bind('#rate','rate',Number);bind('#autoSpeak','autoSpeak');bind('#autoSend','autoSend');bind('#backTr','backTr');
+$('#setBtn').onclick=()=>{$('#arLang').parentElement.classList.toggle('hide',S.me!=='ar');loadVoices();voiceInfo();if(!lastEng)$('#engInfo').textContent=`${L.eng}: ${L.none}`;$('#set').classList.remove('hide')};
+$('#setClose').onclick=()=>$('#set').classList.add('hide');
+$('#set').onclick=e=>{if(e.target.id==='set')$('#set').classList.add('hide')};
+
+if(S.me)step2();else if((navigator.language||'').startsWith('ar'))$('#pickAr').focus();
+}
+</script>
+</body>
+</html>
