@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 통역 실시간 · ترجمة فورية</title>
+<meta name="theme-color" content="#12124a">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&family=Noto+Sans+Arabic:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a phone call that happens to be translated; calm, few words
+   IDEA: a night-time phone line between Seoul and Morocco, captions scrolling like a subtitle strip
+   PICTURE: the round call button, green to start, coral to hang up, pulsing with your voice level
+   COLOUR and TYPE: deep indigo night in both themes, white captions, mint for live, coral to end; Noto Sans KR + Noto Sans Arabic
+   LAYOUT: status strip, captions filling the middle, dock with mute and call buttons */
+:root{color-scheme:dark;--bg:#12124a;--card:#1d1d63;--ink:#f1f0ff;--mute:#aeacdf;--line:#2e2d7a;--mint:#45d69a;--coral:#ff5f45;--blue2:#5b58e8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans KR","Noto Sans Arabic",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[dir=rtl] body,.ar{font-family:"Noto Sans Arabic","Noto Sans KR",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:14px;min-height:48px;padding:10px 18px;background:var(--card);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.pri{background:var(--blue2);border-color:transparent;font-weight:600}
+.hide{display:none!important}
+header{flex:none;padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:800;flex:1}
+header button{min-height:44px;padding:6px 14px;font-size:15px;background:transparent}
+.dot{width:12px;height:12px;border-radius:50%;background:#6c6aa8;flex:none}.dot.on{background:var(--mint);box-shadow:0 0 0 4px #45d69a33}
+#status{font-size:14px;color:var(--mute)}
+.setup{max-width:560px;margin:0 auto;padding:26px max(5vw,18px) 40px;display:grid;gap:16px;overflow-y:auto;width:100%}
+.setup h2{font-size:28px;line-height:1.15;margin:6px 0 0;text-wrap:balance}
+.setup p{margin:0;color:var(--mute)}
+.big{min-height:72px;font-size:21px;font-weight:700;border-radius:18px}
+.linkbox{background:var(--card);border:1px dashed var(--blue2);border-radius:14px;padding:14px;font-size:15px;word-break:break-all;direction:ltr;text-align:left}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+input[type=password],input[type=text],select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px;width:100%}
+#call{display:flex;flex-direction:column;flex:1;min-height:0}
+#log{flex:1;overflow-y:auto;padding:16px max(4vw,14px) 8px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:26em}
+.b{max-width:90%;background:var(--card);border-radius:18px;padding:10px 14px;align-self:flex-start}
+.b.me{align-self:flex-end;background:#2a2880}
+.b .main{font-size:20px;line-height:1.45;font-weight:600}
+.b .sub{font-size:14px;color:var(--mute);margin-top:4px}
+.b.live{outline:2px dashed #45d69a77}
+.dock{flex:none;border-top:1px solid var(--line);padding:14px max(4vw,14px) calc(14px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center}
+#meter{flex:1;font-size:13px;color:var(--mute);line-height:1.4}
+#mute{min-height:64px;min-width:64px;border-radius:32px}
+#mute.on{background:#4a3a20;border-color:#ffb84d;color:#ffd38a}
+#callBtn{min-height:76px;min-width:150px;border-radius:38px;font-size:20px;font-weight:800;border:0;background:var(--mint);color:#06301e;transition:box-shadow .08s}
+#callBtn.end{background:var(--coral);color:#fff}
+@media (prefers-reduced-motion:reduce){#callBtn{transition:none}}
+#set{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#set .sheet{background:var(--bg);width:100%;max-width:620px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(5vw,18px) 28px;display:grid;gap:14px;border-top:1px solid var(--line)}
+#set h3{margin:0;font-size:22px}
+#set label{display:grid;gap:6px;font-size:15px;color:var(--mute)}
+.chk{display:flex!important;align-items:center;gap:12px;color:var(--ink)!important;font-size:16px!important;min-height:44px}
+.chk input{width:24px;height:24px}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:12px;padding:10px 12px;white-space:pre-line}
+#toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#fff;color:#12124a;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;z-index:9;text-align:center}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1 id="h1">우리 통역 실시간</h1><span id="status"></span><button id="setBtn" class="hide">설정</button></header>
+
+<section class="setup" id="s1">
+  <h2>누가 쓰나요? · من يستعمل الهاتف؟</h2>
+  <p>내가 말할 언어를 고르세요 · اختاري لغتك</p>
+  <button class="big pri" id="pickKo">한국어로 말해요</button>
+  <button class="big pri ar" id="pickAr" dir="rtl">أتكلم العربية</button>
+</section>
+
+<section class="setup hide" id="s2">
+  <h2 id="s2h"></h2>
+  <p id="s2p"></p>
+  <label id="keyWrap" class="hide" style="display:grid;gap:6px"><span id="keyL" style="color:var(--mute);font-size:15px"></span><input type="password" id="keyIn" autocomplete="off" placeholder="AIza..."></label>
+  <div class="linkbox" id="link"></div>
+  <div class="row"><button id="shareBtn" class="pri"></button><button id="copyBtn"></button></div>
+  <button class="big pri" id="startBtn"></button>
+  <button id="newRoomBtn"></button>
+  <button id="backBtn"></button>
+</section>
+
+<section id="call" class="hide">
+  <div id="log"><div class="empty" id="empty"></div></div>
+  <div class="dock">
+    <div id="meter"></div>
+    <button id="mute" aria-pressed="false"></button>
+    <button id="callBtn"></button>
+  </div>
+</section>
+
+<div id="set" class="hide"><div class="sheet">
+  <h3 id="setH"></h3>
+  <label><span id="lKey"></span><input type="password" id="keySet" autocomplete="off" placeholder="AIza..."></label>
+  <label class="chk"><input type="checkbox" id="saver"><span id="lSaver"></span></label>
+  <label class="chk"><input type="checkbox" id="tts"><span id="lTts"></span></label>
+  <label><span>Model</span><input type="text" id="model" autocomplete="off"></label>
+  <div class="note" id="costNote"></div>
+  <div class="row"><button id="reShare"></button><button id="leave"></button></div>
+  <button class="pri" id="setClose"></button>
+</div></div>
+<div id="toast" class="hide" role="status"></div>
+
+<script src="../mqtt.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const T={
+ko:{h1:'우리 통역 실시간',set:'설정',newH:'실시간 통역 방 만들기',newP:'아래 링크를 여자친구에게 보내 주세요. 그녀가 들어오면 API 키가 암호화되어 그녀 폰에 자동으로 전달돼요.',joinH:'방 준비 완료',joinP:'통화 시작을 누르면 마이크 권한을 물어봐요. "허용"을 눌러 주세요. 이어폰을 쓰면 울림이 없어요.',keyL:'Gemini API 키 (이 폰과 그녀 폰에만 저장돼요)',share:'링크 보내기',copy:'링크 복사',copied:'링크를 복사했어요',start:'다음',newRoom:'새 방 만들기',back:'언어 다시 고르기',call:'통화 시작',end:'통화 끝',mute:'마이크',online:'상대 연결됨',waiting:'상대 기다리는 중',offline:'인터넷 연결 중…',gem:'통역기 연결 중…',empty:'통화 시작을 누르고 평소처럼 말하세요. 내 말이 아랍어 목소리로 바뀌어 상대에게 가고, 상대 말은 한국어로 들려요. 상대 말이 나올 때는 내 마이크가 잠깐 쉬어요.',noKey:'API 키가 없어요. 설정에서 넣거나, 키가 있는 상대가 들어올 때까지 기다려 주세요.',badKey:'API 키가 거부됐어요. 키를 확인해 주세요',quota:'Gemini 한도 또는 결제 문제로 막혔어요',micDenied:'마이크가 막혀 있어요. 주소창 왼쪽 아이콘 → 권한 → 마이크 허용',keyGot:'상대 폰에서 API 키를 받았어요',setH:'설정',lKey:'Gemini API 키',lSaver:'절약 모드: 조용할 때는 소리를 보내지 않기',lTts:'상대 말을 Gemini 목소리 대신 폰 음성으로 읽기 (소리가 끊길 때)',reShare:'방 링크 다시 보내기',leave:'이 방에서 나가기',close:'닫기',today:'오늘 이 폰 사용',cost:'예상 요금',costHelp:'요금은 대략값이에요. 입력 소리 $3.50, 번역 목소리 $21 (100만 토큰당), 1초 = 25토큰, 1달러 = 1,450원으로 계산했어요. 실제 청구액은 Google AI Studio의 사용량 화면에서 확인하세요.',wake:'통화 중에는 화면을 켜 두세요.',me:'나',partner:'상대'},
+ar:{h1:'ترجمة فورية',set:'الإعدادات',newH:'غرفة ترجمة فورية',newP:'أرسلي هذا الرابط إلى الطرف الآخر.',joinH:'الغرفة جاهزة',joinP:'اضغطي «ابدئي المكالمة» واسمحي باستخدام الميكروفون. السماعات تمنع الصدى.',keyL:'مفتاح Gemini API',share:'إرسال الرابط',copy:'نسخ الرابط',copied:'تم نسخ الرابط',start:'التالي',newRoom:'غرفة جديدة',back:'اختيار اللغة من جديد',call:'ابدئي المكالمة',end:'إنهاء',mute:'الميكروفون',online:'الطرف الآخر متصل',waiting:'في انتظار الطرف الآخر',offline:'جارٍ الاتصال بالإنترنت…',gem:'جارٍ الاتصال بالمترجم…',empty:'اضغطي «ابدئي المكالمة» وتكلمي بشكل طبيعي. سيتحول كلامك إلى صوت كوري عنده، وتسمعين كلامه بالعربية.',noKey:'في انتظار المفتاح من هاتف الطرف الآخر. اطلبي منه فتح التطبيق.',badKey:'تم رفض مفتاح API',quota:'تم إيقاف Gemini بسبب الحد أو الدفع',micDenied:'الميكروفون محظور. الأيقونة بجانب العنوان ← الأذونات ← الميكروفون ← سماح',keyGot:'تم استلام المفتاح',setH:'الإعدادات',lKey:'مفتاح Gemini API',lSaver:'وضع التوفير: عدم الإرسال أثناء الصمت',lTts:'قراءة كلامه بصوت الهاتف بدلاً من صوت Gemini',reShare:'إرسال رابط الغرفة مرة أخرى',leave:'مغادرة هذه الغرفة',close:'إغلاق',today:'استخدام اليوم',cost:'التكلفة التقديرية',costHelp:'التكلفة تقديرية.',wake:'أبقي الشاشة مضاءة أثناء المكالمة.',me:'أنا',partner:'الطرف الآخر'}};
+const DEF_MODEL='models/gemini-4-live-translate';
+const S={me:null,room:null,key:'',saver:true,tts:false,model:DEF_MODEL};
+try{Object.assign(S,JSON.parse(localStorage.getItem('kotalk-live')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('kotalk-live',JSON.stringify(S))}catch(e){}};
+const hr=location.hash.slice(1).replace(/[^A-Za-z0-9]/g,'');
+if(hr.length>=8&&hr!==S.room){S.room=hr;save()}
+let L=T.ko,started=false,inCall=false;
+const rnd=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(n));return [...b].map(x=>a[x%a.length]).join('')};
+const SID=rnd(10),other=()=>S.me==='ko'?'ar':'ko',roomUrl=()=>location.origin+location.pathname+'#'+S.room;
+const qs=new URLSearchParams(location.search);
+function toast(t,ms=4000){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),ms)}
+function show(id){for(const s of ['#s1','#s2','#call'])$(s).classList.toggle('hide',s!==id)}
+function applyLang(){
+  L=T[S.me||'ko'];document.documentElement.lang=S.me||'ko';document.documentElement.dir=S.me==='ar'?'rtl':'ltr';
+  for(const [id,k] of [['#h1','h1'],['#setBtn','set'],['#shareBtn','share'],['#copyBtn','copy'],['#startBtn','start'],['#newRoomBtn','newRoom'],['#backBtn','back'],['#empty','empty'],['#keyL','keyL'],['#setH','setH'],['#lKey','lKey'],['#lSaver','lSaver'],['#lTts','lTts'],['#reShare','reShare'],['#leave','leave'],['#setClose','close'],['#mute','mute']])$(id).textContent=L[k];
+  callUI();
+}
+function step2(){
+  applyLang();const fresh=!S.room;if(fresh){S.room=rnd(12);save()}
+  history.replaceState(null,'',location.search+'#'+S.room);
+  $('#s2h').textContent=fresh?L.newH:L.joinH;$('#s2p').textContent=fresh?L.newP:L.joinP;
+  $('#link').textContent=roomUrl();$('#keyWrap').classList.toggle('hide',S.me!=='ko');$('#keyIn').value=S.key;
+  show('#s2');
+}
+$('#pickKo').onclick=()=>{S.me='ko';save();step2()};
+$('#pickAr').onclick=()=>{S.me='ar';save();step2()};
+$('#backBtn').onclick=()=>{S.me=null;save();show('#s1')};
+$('#newRoomBtn').onclick=()=>{S.room=null;save();step2()};
+$('#keyIn').onchange=()=>{S.key=$('#keyIn').value.trim();save()};
+async function shareLink(){const url=roomUrl();if(navigator.share){try{await navigator.share({title:L.h1,url});return}catch(e){if(e.name==='AbortError')return}}copyLink()}
+async function copyLink(){try{await navigator.clipboard.writeText(roomUrl());toast(L.copied)}catch(e){toast(roomUrl(),8000)}}
+$('#shareBtn').onclick=shareLink;$('#copyBtn').onclick=copyLink;$('#reShare').onclick=shareLink;
+$('#leave').onclick=()=>{S.room=null;save();location.hash='';location.reload()};
+
+/* ---------- relay (MQTT, encrypted) ---------- */
+const qb=qs.get('broker');
+const BROKERS=qb?[qb]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const enc=new TextEncoder(),dec=new TextDecoder();let KEY,TOPIC;const clients=[],seen=new Set();
+async function derive(code){
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('kotalk-live-topic:'+code)));
+  TOPIC='kotalklive1/'+[...h.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+  KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('kotalk-live-salt-v1'),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,enc.encode(JSON.stringify(o))));const b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);return b}
+async function unseal(p){const u=new Uint8Array(p);return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},KEY,u.slice(12))))}
+function connect(){
+  for(const url of BROKERS){
+    const c=mqtt.connect(url,{clientId:'ktl_'+rnd(12),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30});
+    c.on('connect',()=>{c.subscribe(TOPIC,{qos:0});hello(true);status()});
+    for(const ev of ['close','offline','reconnect'])c.on(ev,status);
+    c.on('error',()=>{});c.on('message',(t,p)=>onPacket(p));clients.push(c);
+  }
+}
+async function publish(o,one){const b=await seal(o);for(const c of clients)if(c.connected){c.publish(TOPIC,b,{qos:0});if(one)break}}
+let peerSeen=0,lastHi=0;
+function hello(force){if(!force&&Date.now()-lastHi<3000)return;lastHi=Date.now();publish({t:'hi',sid:SID,lang:S.me,hasKey:!!S.key})}
+async function onPacket(p){
+  let o;try{o=await unseal(p)}catch(e){return}
+  if(o.sid===SID)return;
+  const was=Date.now()-peerSeen<30000;peerSeen=Date.now();
+  if(o.t==='hi'){if(!was)hello(false);if(!o.hasKey&&S.key)publish({t:'key',sid:SID,k:S.key});status();return}
+  if(o.t==='key'){if(!S.key&&o.k){S.key=o.k;save();toast(L.keyGot);if(inCall&&!gws)gOpen()}return}
+  if(o.t==='a'){if(!S.tts)play(b64ToI16(o.d));return}
+  if(o.t==='cap'){if(seen.has(o.id))return;seen.add(o.id);addLine(false,o.tr,o.src);if(S.tts)speak(o.tr);return}
+}
+function status(){
+  const net=clients.some(c=>c.connected),on=net&&Date.now()-peerSeen<30000;
+  $('#dot').classList.toggle('on',on);
+  $('#status').textContent=!net?L.offline:(inCall&&!gReady&&S.key)?L.gem:on?L.online:L.waiting;
+}
+setInterval(()=>{if(started){hello(true);status()}},10000);
+
+/* ---------- audio helpers ---------- */
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const b64ToI16=s=>{const u=unb64(s);return new Int16Array(u.buffer,0,u.length>>1)};
+function resample(f32,from,to){const r=from/to,n=Math.floor(f32.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){const x=i*r,j=Math.floor(x),t=x-j;o[i]=(f32[j]||0)*(1-t)+(f32[j+1]??f32[j]??0)*t}return o}
+const toI16=f=>{const o=new Int16Array(f.length);for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));o[i]=v<0?v*32768:v*32767}return o};
+let ctx=null,nextT=0,playUntil=0;
+function play(i16){
+  if(!ctx)return;const f=new Float32Array(i16.length);for(let i=0;i<i16.length;i++)f[i]=i16[i]/32768;
+  const b=ctx.createBuffer(1,f.length,16000);b.copyToChannel(f,0);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);
+  const t=Math.max(ctx.currentTime+0.08,nextT);s.start(t);nextT=t+b.duration;playUntil=nextT;
+}
+const playing=()=>ctx&&ctx.currentTime<playUntil+0.4;
+function speak(text){if(!('speechSynthesis' in window)||!text)return;const u=new SpeechSynthesisUtterance(text);u.lang=S.me==='ar'?'ar-SA':'ko-KR';speechSynthesis.speak(u);playUntil=Math.max(playUntil,(ctx?.currentTime||0)+text.length*0.09)}
+
+/* ---------- cost meter ---------- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let U={d:today(),inS:0,outS:0};try{const u=JSON.parse(localStorage.getItem('kotalk-live-use')||'null');if(u&&u.d===today())U=u}catch(e){}
+const won=()=>Math.round((U.inS*25*3.5+U.outS*25*21)/1e6*1450);
+function meter(){if(U.d!==today())U={d:today(),inS:0,outS:0};$('#meter').textContent=`${L.today} ${Math.round(U.inS/60)}분 · ${L.cost} ≈ ₩${won().toLocaleString()}`;try{localStorage.setItem('kotalk-live-use',JSON.stringify(U))}catch(e){}}
+
+/* ---------- Gemini Live ---------- */
+const GEM=qs.get('gem')||'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+let gws=null,gReady=false,curSrc='',curTr='',liveEl=null,fails=0;
+function gOpen(){
+  if(!S.key){toast(L.noKey,7000);return}
+  try{gws?.close()}catch(e){}
+  const ws=new WebSocket(GEM+(GEM.includes('?')?'&':'?')+'key='+encodeURIComponent(S.key));gws=ws;gReady=false;status();
+  ws.onopen=()=>ws.send(JSON.stringify({setup:{model:S.model||DEF_MODEL,generationConfig:{responseModalities:['AUDIO'],translationConfig:{targetLanguageCode:other(),echoTargetLanguage:false}},inputAudioTranscription:{},outputAudioTranscription:{}}}));
+  ws.onmessage=async e=>{
+    let m;try{m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text())}catch(x){return}
+    if(m.setupComplete){gReady=true;fails=0;status()}
+    const sc=m.serverContent;
+    if(sc){
+      for(const p of sc.modelTurn?.parts||[])if(p.inlineData?.data)onOut(p.inlineData.data);
+      if(sc.inputTranscription?.text){curSrc+=sc.inputTranscription.text;liveLine()}
+      if(sc.outputTranscription?.text){curTr+=sc.outputTranscription.text;liveLine()}
+      if(sc.turnComplete||sc.generationComplete)flushLine();
+    }
+    if(m.goAway)setTimeout(()=>{if(inCall&&gws===ws)gOpen()},500);
+  };
+  ws.onclose=e=>{
+    if(gws!==ws)return;gReady=false;gws=null;status();flushLine();
+    if(!inCall)return;
+    const r=(e.reason||'').toLowerCase();
+    if(/api key|permission|invalid/.test(r)){toast(L.badKey+': '+e.reason,9000);return}
+    if(/quota|billing|exhausted|rate/.test(r)){toast(L.quota+': '+e.reason,9000);return}
+    if(e.reason)toast(e.reason,5000);
+    fails++;setTimeout(()=>{if(inCall&&!gws)gOpen()},Math.min(15000,800*fails));
+  };
+}
+function onOut(d){
+  const u=unb64(d),i16=new Int16Array(u.buffer,0,u.length>>1);U.outS+=i16.length/24000;
+  const f=new Float32Array(i16.length);for(let i=0;i<i16.length;i++)f[i]=i16[i]/32768;
+  const o=toI16(resample(f,24000,16000));publish({t:'a',sid:SID,d:b64(new Uint8Array(o.buffer))},true);
+}
+function addLine(mine,main,sub){
+  $('#empty')?.remove();const b=document.createElement('div');b.className='b'+(mine?' me':'');
+  const a=document.createElement('div');a.className='main';a.dir='auto';a.textContent=main;
+  const c=document.createElement('div');c.className='sub';c.dir='auto';c.textContent=sub;
+  b.append(a,c);$('#log').append(b);const l=$('#log');l.scrollTop=l.scrollHeight;while(l.children.length>200)l.firstChild.remove();return b;
+}
+function liveLine(){if(!liveEl){liveEl=addLine(true,'','');liveEl.classList.add('live')}liveEl.children[0].textContent=curSrc;liveEl.children[1].textContent=curTr;const l=$('#log');l.scrollTop=l.scrollHeight}
+function flushLine(){
+  if(!liveEl)return;liveEl.classList.remove('live');
+  if(curSrc.trim()||curTr.trim())publish({t:'cap',sid:SID,id:rnd(10),src:curSrc.trim(),tr:curTr.trim()});
+  else liveEl.remove();
+  liveEl=null;curSrc='';curTr='';
+}
+
+/* ---------- microphone ---------- */
+let stream=null,node=null,src=null,buf=[],bufLen=0,muted=false,hang=0,sending=false,pre=[],level=0;
+const WL=`class C extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',C)`;
+async function micOn(){
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WL],{type:'application/javascript'})));
+  src=ctx.createMediaStreamSource(stream);node=new AudioWorkletNode(ctx,'cap');src.connect(node);
+  node.port.onmessage=e=>{
+    const r=resample(e.data,ctx.sampleRate,16000);buf.push(r);bufLen+=r.length;
+    if(bufLen<1600)return;
+    const all=new Float32Array(bufLen);let o=0;for(const x of buf){all.set(x,o);o+=x.length}buf=[];bufLen=0;
+    let sum=0;for(const v of all)sum+=v*v;const rms=Math.sqrt(sum/all.length);level=rms;
+    chunk(all,rms);
+  };
+}
+function chunk(f,rms){
+  const now=Date.now();
+  if(rms>0.012)hang=now+900;
+  const want=!muted&&!playing()&&(!S.saver||now<hang);
+  const pcm=b64(new Uint8Array(toI16(f).buffer));
+  $('#callBtn').style.boxShadow=want?`0 0 0 ${Math.min(16,4+rms*300)}px #45d69a44`:'none';
+  if(!want){
+    if(sending&&gReady){gws.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));sending=false}
+    pre.push(pcm);if(pre.length>3)pre.shift();return;
+  }
+  if(!gReady||!gws)return;
+  for(const p of pre){gws.send(JSON.stringify({realtimeInput:{audio:{data:p,mimeType:'audio/pcm;rate=16000'}}}));U.inS+=0.1}
+  pre=[];
+  gws.send(JSON.stringify({realtimeInput:{audio:{data:pcm,mimeType:'audio/pcm;rate=16000'}}}));U.inS+=0.1;sending=true;
+}
+function micOff(){try{node?.disconnect();src?.disconnect();stream?.getTracks().forEach(t=>t.stop())}catch(e){}stream=node=src=null}
+
+/* ---------- call ---------- */
+function callUI(){const b=$('#callBtn');b.textContent=inCall?L.end:L.call;b.classList.toggle('end',inCall);$('#mute').classList.toggle('on',muted);$('#mute').setAttribute('aria-pressed',muted)}
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(started&&document.visibilityState==='visible'){keepAwake();hello(true);ctx?.resume()}});
+$('#callBtn').onclick=async()=>{
+  if(inCall){inCall=false;micOff();try{gws?.close()}catch(e){}gws=null;gReady=false;callUI();status();return}
+  ctx=ctx||new AudioContext();await ctx.resume();
+  try{await micOn()}catch(e){toast(L.micDenied,8000);return}
+  inCall=true;callUI();keepAwake();toast(L.wake);gOpen();
+};
+$('#mute').onclick=()=>{muted=!muted;callUI()};
+$('#startBtn').onclick=async()=>{
+  if(S.me==='ko'){S.key=$('#keyIn').value.trim();save()}
+  show('#call');$('#setBtn').classList.remove('hide');started=true;applyLang();status();meter();
+  await derive(S.room);connect();
+};
+setInterval(meter,5000);
+/* settings */
+$('#saver').checked=S.saver;$('#saver').onchange=e=>{S.saver=e.target.checked;save()};
+$('#tts').checked=S.tts;$('#tts').onchange=e=>{S.tts=e.target.checked;save()};
+$('#model').value=S.model;$('#model').onchange=e=>{S.model=e.target.value.trim()||DEF_MODEL;save()};
+$('#keySet').onchange=e=>{S.key=e.target.value.trim();save();hello(true)};
+$('#setBtn').onclick=()=>{$('#keySet').value=S.key;$('#costNote').textContent=`${L.today}: ${Math.round(U.inS/60)}분 입력 · ${Math.round(U.outS/60)}분 번역 목소리 → ≈ ₩${won().toLocaleString()}\n${L.costHelp}`;$('#set').classList.remove('hide')};
+$('#setClose').onclick=()=>$('#set').classList.add('hide');
+$('#set').onclick=e=>{if(e.target.id==='set')$('#set').classList.add('hide')};
+applyLang();
+if(S.me)step2();
+}
+</script>
+</body>
+</html>
